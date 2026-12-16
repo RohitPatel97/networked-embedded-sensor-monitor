@@ -30,7 +30,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: docker build -t sensor-monitor:test .
+      - name: Build and retain the standalone container check
+        run: |
+          if ! docker pull python:3.12-slim; then
+            docker pull mirror.gcr.io/library/python:3.12-slim
+            docker tag mirror.gcr.io/library/python:3.12-slim python:3.12-slim
+          fi
+          docker build -t sensor-monitor:test .
       - run: docker run --detach --name sensor-monitor-ci --publish 127.0.0.1:8000:8000 sensor-monitor:test
       - name: Verify running production container
         run: |
