@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from collections import defaultdict, deque
 from datetime import datetime
+from itertools import islice
 
 from .config import Settings
 from .models import Alert, DeviceHealth, DeviceState, TelemetryReading, utc_now
@@ -67,11 +68,15 @@ class TelemetryStore:
             history = self._readings.get(device_id)
             if not history:
                 return []
-            return list(history)[-limit:]
+            # Copy only the requested tail while holding the shared lock.
+            recent = list(islice(reversed(history), max(0, min(limit, len(history)))))
+        recent.reverse()
+        return recent
 
     async def alerts(self, limit: int) -> list[Alert]:
         async with self._lock:
-            return list(self._alerts)[-limit:][::-1]
+            count = max(0, min(limit, len(self._alerts)))
+            return list(islice(reversed(self._alerts), count))
 
     async def device_ids(self) -> list[str]:
         async with self._lock:

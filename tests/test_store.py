@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from sensor_monitor.config import Settings
-from sensor_monitor.models import DeviceState
+from sensor_monitor.models import Alert, AlertSeverity, DeviceState
 from sensor_monitor.store import DeviceCapacityError, TelemetryStore
 
 from .helpers import reading
@@ -96,5 +96,22 @@ def test_health_transitions_from_online_to_stale_to_offline() -> None:
         assert online and online.state is DeviceState.ONLINE
         assert stale and stale.state is DeviceState.STALE
         assert offline and offline.state is DeviceState.OFFLINE
+
+    asyncio.run(scenario())
+
+
+def test_limited_history_and_alerts_keep_opposite_display_orders() -> None:
+    async def scenario() -> None:
+        store = TelemetryStore(Settings(history_size=3, alert_history_size=3))
+        device = "stm32-sensor-hub"
+        for seq in range(5):
+            await store.add_reading(reading(sequence=seq))
+            await store.add_alerts([Alert(
+                id=str(seq), device_id=device, code="test", message="event",
+                severity=AlertSeverity.INFO, active=True,
+            )])
+        for limit, expected in [(-1, []), (0, []), (1, [4]), (2, [3, 4]), (9, [2, 3, 4])]:
+            assert [r.sequence for r in await store.readings(device, limit)] == expected
+            assert [int(a.id) for a in await store.alerts(limit)] == expected[::-1]
 
     asyncio.run(scenario())
