@@ -1,47 +1,29 @@
-# Networked embedded sensor monitor
+# Networked Sensor Monitor has moved to STM32 Sensor Lab
 
-This Python gateway turns simulator, replay or serial readings into a live FastAPI
-dashboard. It tracks device freshness, bounded history and fault transitions.
-WebSocket clients have separate queues so a slow browser cannot block acquisition.
+**[Open the combined project](https://github.com/RohitPatel97/stm32-networked-sensor-system)** · [Gateway quick start](https://github.com/RohitPatel97/stm32-networked-sensor-system/tree/main/gateway) · [Migration guide](https://github.com/RohitPatel97/stm32-networked-sensor-system/blob/main/docs/MIGRATION.md)
 
-## Start a local simulator
+The Python monitor, FreeRTOS firmware, UART protocol and dashboard now live
+in one repository. The monitor's Git history is part of the combined project.
+Use the new repository for fixes, issues and contributions.
 
-Run from the repository root with Python 3.11+ in a virtual environment.
+## Run the current monitor
+
+From a fresh virtual environment with Python 3.11 or newer, run the following.
 
 ```sh
-python -m pip install -e ".[dev]"
+git clone https://github.com/RohitPatel97/stm32-networked-sensor-system.git
+cd stm32-networked-sensor-system
+python -m pip install -e "./gateway[dev]"
 python -m sensor_monitor serve
 ```
 
-Open [the dashboard](http://127.0.0.1:8000) or [interactive API](http://127.0.0.1:8000/docs).
-Select `over_temperature` and then `normal`. Look for one active alert and one
-recovery event. The WebSocket stream is at `/ws/telemetry`.
+Open [the dashboard](http://127.0.0.1:8000). The Python simulator works
+without a board. The [firmware walkthrough](https://github.com/RohitPatel97/stm32-networked-sensor-system#trace-a-reading-through-c-and-python)
+uses the same gateway and dashboard with a compiled C source.
 
-![Dashboard](docs/dashboard.png)
+## Reproduce the standalone release
 
-## What to inspect
-
-| Question | Where to look |
-| --- | --- |
-| Is data arriving? | `GET /api/v1/snapshot` includes device health and counters. |
-| What changed? | `GET /api/v1/alerts?limit=5` returns newest transitions first. |
-| What led up to it? | `GET /api/v1/devices/{id}/readings?limit=10` returns the latest window in time order. |
-| Can an old frame make a stale device look healthy? | [Session rules](docs/PROTOCOL.md) reject duplicate, backward and half-range jumps. |
-
-History queries copy just the requested window from the deque. Version 2 adds a
-persisted producer boot counter. The gateway forgets its in-memory baseline on restart.
-For standalone FreeRTOS NDJSON, use the [capture bridge](docs/BRIDGE.md) before replay.
-
-## Verify
-
-```sh
-python -m ruff check src tests scripts
-python -m pytest -q --cov=sensor_monitor
-```
-
-On December 16, 199 tests passed with 97.53% combined line and branch coverage.
-The [60,000-frame host soak](docs/SOAK_TEST.md) is a separate recorded run.
-Serial reconnect tests use mocks. Keep the unauthenticated demo on a trusted network.
-
-[Protocol, API and source modes](REFERENCE.md) · [Deployment](REFERENCE.md#deployment) ·
-[Hardware checklist](docs/HARDWARE_VALIDATION.md) · [Security](SECURITY.md) · [License](LICENSE)
+The [last standalone revision](https://github.com/RohitPatel97/networked-embedded-sensor-monitor/tree/7e10f10945025b43b2ba4f6ad3ebc0749ae100c1)
+and [original reference](REFERENCE.md) remain available here. The standalone
+package and the current gateway both expose `sensor_monitor`. Use separate
+environments to avoid mixing them.
